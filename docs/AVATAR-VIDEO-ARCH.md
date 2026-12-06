@@ -4,7 +4,7 @@ Research: 2026-10-28. Current primary documentation, including 2025–2026 devel
 
 ## 1. Verdict
 
-**Choose B: reuse the working VRM renderer, with deliberately restrained animation.** Keep A (layered PNG) as a fallback only if operational testing fails. The [staged reference](existing-three-vrm-renderer-skill.md) already supplies lip sync, expressions, breathing, blinking, gestures, and WebSocket controls. Rebuilding these in Live2D buys little; new artwork/rigging could dominate effort.
+**Choose B: reuse the working VRM renderer, with deliberately restrained animation.** Keep A (layered PNG) as a fallback only if operational testing fails. The separately staged renderer used for this evaluation already supplies lip sync, expressions, breathing, blinking, gestures, and WebSocket controls. Rebuilding these in Live2D buys little; new artwork/rigging could dominate effort.
 
 Worth building as an **optional presence/fun feature**, particularly for companionship and demos. It adds speaker identity and visible turn-taking, not better reasoning or meeting productivity. Timebox the browser proof to one day and a call prototype to 3–5 engineering days; reliable unattended deployment could take 1–2 weeks, longer if video/E2EE support is missing from the bridge. These are estimates assuming access to the documented implementation.
 
@@ -26,7 +26,7 @@ At 320×240, clean PNG mouth swaps can be just as readable; at 720p, VRM gains c
 
 `streaming TTS PCM + timestamps → bounded playout queue → mouth weights + audio clock → VRM canvas → video track → existing encrypted call sender`
 
-Use the **same outgoing audio**, never room/microphone audio. Initially derive mouth openness from short RMS windows, with a silence gate and quick attack/slower release. The reference’s FFT-band-to-vowel mapping is a visual heuristic, not phoneme recognition; its band comments also disagree with its bin fractions. Later prefer provider timestamps: [Azure exposes viseme IDs and audio offsets](https://learn.microsoft.com/en-us/azure/cognitive-services/speech-service/how-to-speech-synthesis-viseme). Map them onto available model shapes, interpolating and closing on silence/consonants. [VRM 1.0 uses `aa/ih/ou/ee/oh`](https://vrm.dev/vrm1/expression/); older presets are A/I/U/E/O. “A2” is custom, not a portable preset.
+Use the **same outgoing audio**, never room/microphone audio. Initially derive mouth openness from short RMS windows, with a silence gate and quick attack/slower release. The reference’s FFT-band-to-vowel mapping is a visual heuristic, not phoneme recognition; its band comments also disagree with its bin fractions. Later prefer provider timestamps: [Azure exposes viseme IDs and audio offsets](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-speech-synthesis-viseme). Map them onto available model shapes, interpolating and closing on silence/consonants. [VRM 1.0 uses `aa/ih/ou/ee/oh`](https://vrm.dev/vrm1/expression/); older presets are A/I/U/E/O. “A2” is custom, not a portable preset.
 
 Schedule audio and animation against a shared sample-based timeline, not WebSocket arrival or independent timers. In-browser audio can feed a `MediaStreamAudioDestinationNode`; native audio needs an explicit playout-clock mapping. Cancel queued audio and mouth events together on interruption.
 

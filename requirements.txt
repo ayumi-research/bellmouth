@@ -1,10 +1,13 @@
 # runtime — proven combo (mirror of the live-validated deployment):
 # matrix-nio 0.26 + vodozemac 0.10 does E2EE via vodozemac bindings; the
-# legacy [e2e] extra pulls python-olm, which still source-builds libolm and
-# fails on modern clang. cachetools/atomicwrites: nio 0.26 misses them when
-# installed without that extra.
+# matrix-nio 0.26 [e2e] extra also uses vodozemac. The explicit entries
+# below supply its E2EE dependencies while installing nio without the extra.
 matrix-nio==0.26.0
 vodozemac==0.10.0
+# SECURITY NOTE (2026-12): vodozemac core 0.10.0 is in range for GHSA-pqp6-f7wc-6498 (DoS)
+# and GHSA-v27v-f96q-qhjq (incomplete key zeroization), both fixed in core 0.11.2.
+# Pin kept deliberately (live-validated combo); upgrade after testing a binding built
+# against a patched core with a live E2EE round trip.
 pycryptodome==4.2.0
 unpaddedbase64==2.1.0
 cachetools>=4.0

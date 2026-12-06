@@ -44,7 +44,7 @@ Element-Call-capable RTC stack works.
   key to every member device — the call is end to end encrypted, keys never touch the
   server (live-validated full-duplex, 2026-10-27). **Encryption is enforced, not
   best-effort: if key setup or distribution fails, the call is refused rather than
-  silently downgraded to plaintext.**
+  silently downgraded to plaintext.** Keep `JACK_E2EE_OUTBOUND=1` for encrypted outbound audio.
 - **Two brains, one phone call.** A small local LLM handles the chat at
   ~1-2s latency; anything that needs *real* tools escalates to a full
   agent session (the bridge) whose verified answer is spoken when it lands.
@@ -64,7 +64,7 @@ Element-Call-capable RTC stack works.
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 
-cp .env.example .env    # fill in your values; see the table below
+cp .env.example .env    # fill in your values and set JACK_ALLOWED_USERS
 python -m jack          # watcher up: scans rooms, waits for rings
 ```
 
@@ -80,10 +80,11 @@ Everything is env-driven (`.env` in the working directory) — see
 | Piece | What it is | Where |
 |---|---|---|
 | Matrix account | the identity that rings and answers | your HS (admin-create it, mint token with `device_id` matching the crypto store) |
+| Caller allowlist | comma-separated Matrix user IDs permitted to call | `JACK_ALLOWED_USERS` (defaults to nobody) |
 | RTC stack | Synapse + livekit-server + lk-jwt | any Element-Call deployment |
 | Chat brain | any OpenAI-compatible endpoint (ollama, vLLM, …) | `OPENAI_COMPAT_*` |
 | Full agent | any agent behind HTTP — the bundled `bridge/agent_bridge.py` example talks to [`hermes-agent`](https://github.com/nousresearch/hermes-agent) (MIT) | optional, LAN host |
-| STT | faster-whisper (CPU int8 default, GPU turbo if you have VRAM) | bundled |
+| STT | faster-whisper (CPU int8 default with the example config; GPU turbo if you have VRAM) | `JACK_STT_BACKEND=faster` |
 | TTS | any `/v1/audio/speech` endpoint (Chatterbox recommended) | `JACK_TTS_*` |
 
 > **Deploy tip (paid for in dead calls): land one change per live call.**
@@ -112,12 +113,12 @@ exited 0 with non-empty text — the jack never speaks an unverified result.
 
 ```bash
 # tests (fixtures are real captured call-member events, anonymized)
+python -m pip install pytest
 python -m pytest tests/ -q
-
-# restart discipline: kill the supervisor loop FIRST, then the watcher
-pkill -f "[r]un.sh"; pkill -f "[p]ython -m jack"   # ...then relaunch
-pgrep -cf "[p]ython -m jack"                       # must be exactly 1
 ```
+
+If you run the watcher under a supervisor, stop that service before starting a
+manual `python -m jack` session. `bridge/run.sh` starts the optional agent bridge.
 
 Two watchers sharing one nio crypto store = `database is locked` loops and a
 deaf jack. After ANY restart: exactly one watcher process, zero new lock

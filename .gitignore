@@ -3,3 +3,5 @@ __pycache__/
 .env
 crypto_store/
 *.pyc
+.pytest_cache/
+.DS_Store
